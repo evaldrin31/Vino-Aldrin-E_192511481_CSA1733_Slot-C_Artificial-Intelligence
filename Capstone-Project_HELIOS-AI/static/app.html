@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HELIOS Ride</title>
+<link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<style>
+:root{--y:#FFD60A;--ink:#111214;--mut:#6b7280;--line:#ececec;--bg:#f6f6f3;--g:#16a34a;--a:#d97706;--r:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:#1a1b1e;min-height:100vh;display:flex;align-items:center;justify-content:center;gap:48px}
+.side{color:#d4d4d8;max-width:280px}.side h2{color:#fff;font-size:22px;margin-bottom:8px}.side h2 b{color:var(--y)}
+.side p{font-size:14px;line-height:1.6;color:#a1a1aa;margin-bottom:16px}.side a{display:block;color:var(--y);text-decoration:none;font-size:14px;margin:6px 0}
+.phone{position:relative;width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;box-shadow:0 0 0 10px #000,0 30px 80px rgba(0,0,0,.6)}
+@media(max-width:760px){body{display:block;background:var(--bg)}.side{display:none}.phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}}
+.map{position:absolute;inset:0;z-index:0;isolation:isolate}#map{width:100%;height:100%;background:#e8eae6}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.7)!important}
+.mk{display:flex;align-items:center;justify-content:center;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:14px}
+.mk.pick{width:20px;height:20px;background:#16a34a}.mk.drop{width:18px;height:18px;border-radius:3px;background:#111214}
+.mk.capm{width:32px;height:32px;background:#111214}.mk.capm.lv{background:#dc2626}.mk.bike{width:36px;height:36px;background:#FFD60A;border-color:#111214;font-size:16px}
+.mapoff{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#111214;color:#fff;font-size:12px;padding:6px 12px;border-radius:12px;z-index:6;display:none}
+.sugg{margin:-6px 0 12px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}.sugg:empty{display:none}
+.sg{display:flex;gap:12px;align-items:center;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)}.sg:last-child{border:none}.sg:hover,.sg.hl{background:#fafafa}
+.sg .pi{width:30px;height:30px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
+.sg b{display:block;font-size:14px}.sg small{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:270px}
+.sg.msg{color:var(--mut);font-size:13px;cursor:default}
+.loc .l input::placeholder{color:#a1a1aa;font-weight:500}.clr{border:none;background:none;color:var(--mut);font-size:16px;cursor:pointer;padding:0 2px}
+.routeinfo{font-size:12px;color:var(--mut);margin-top:2px}
+.top{position:absolute;top:18px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.brand{background:var(--ink);color:#fff;font-weight:800;padding:9px 14px;border-radius:22px;font-size:15px;letter-spacing:.3px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.brand b{color:var(--y)}
+.iconbtn{width:40px;height:40px;border-radius:50%;background:#fff;border:none;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:66%;min-height:44%;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.12);padding:10px 18px 22px;overflow-y:auto;z-index:4;transition:max-height .3s}
+.sheet.tall{max-height:80%}
+.grab{width:40px;height:5px;border-radius:3px;background:#ddd;margin:0 auto 14px}
+h2.t{font-size:20px;font-weight:800;margin-bottom:4px}.sub{color:var(--mut);font-size:13px}
+.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}
+.loc{background:var(--bg);border-radius:14px;padding:4px 14px;margin:14px 0}
+.loc .l{display:flex;align-items:center;gap:12px;padding:11px 0}.loc .l+.l{border-top:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--g);flex:none}.sq{width:10px;height:10px;background:var(--ink);flex:none}
+.loc input{border:none;background:transparent;font:inherit;font-size:15px;width:100%;outline:none;font-weight:600}
+.loc span{font-size:15px;font-weight:600}
+.ride{display:flex;align-items:center;gap:12px;border:2px solid var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.ride .ic{font-size:28px}.ride b{display:block}.ride .p{margin-left:auto;font-weight:800;font-size:17px;white-space:nowrap}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer;user-select:none}
+.sw{width:44px;height:26px;border-radius:13px;background:#d4d4d8;position:relative;flex:none;transition:.2s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:var(--ink)}.sw.on::after{left:21px;background:var(--y)}
+.btn{display:block;width:100%;border:none;border-radius:14px;padding:16px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;background:var(--y);color:var(--ink);margin-top:10px;transition:transform .1s}
+.btn:active{transform:scale(.98)}.btn.dark{background:var(--ink);color:#fff}.btn.ghost{background:var(--bg)}.btn.red{background:var(--r);color:#fff}
+.btn:disabled{opacity:.5}
+.back{border:none;background:var(--bg);width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;flex:none}
+.chips{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cap{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.cap:last-child{border-bottom:none}.cap:hover{background:#fafafa}
+.av{width:46px;height:46px;border-radius:50%;background:var(--ink);color:var(--y);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;position:relative}
+.av.big{width:72px;height:72px;font-size:24px}
+.live{position:absolute;bottom:-3px;right:-3px;background:var(--r);color:#fff;font-size:9px;font-weight:800;padding:2px 5px;border-radius:6px;border:2px solid #fff}
+.cap .info{flex:1;min-width:0}.cap .nm{font-weight:700}.cap .meta{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .eta{font-size:12px;color:var(--ink);font-weight:700}
+.ring{--p:0;--c:#16a34a;width:50px;height:50px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#eee 0);display:flex;align-items:center;justify-content:center;flex:none}
+.ring span{width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.ring.big{width:110px;height:110px}.ring.big span{width:90px;height:90px;font-size:32px;flex-direction:column}
+.ring.big small{font-size:10px;color:var(--mut);font-weight:600;letter-spacing:.5px}
+.tier{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;margin-top:4px}
+.stack{display:flex;flex-direction:column;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.stat{background:var(--bg);border-radius:14px;padding:12px 8px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--mut)}
+.ver{list-style:none;margin:6px 0 4px}.ver li{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px}
+.ok{width:22px;height:22px;border-radius:50%;background:#dcfce7;color:var(--g);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex:none}
+.bad{background:#fee2e2;color:var(--r)}.wait{background:#f4f4f5;color:var(--mut)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid #eee;border-top-color:var(--ink);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.note{font-size:12px;color:var(--mut);line-height:1.5;margin-top:8px}
+.hidden-note{font-size:12px;color:var(--mut);background:var(--bg);padding:8px 12px;border-radius:10px;margin-top:8px}
+.otp{display:flex;gap:8px;margin:10px 0}.otp span{width:44px;height:52px;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+.safe-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.tile{border-radius:16px;padding:14px;background:#f0fdf4;border:2px solid #bbf7d0;transition:.3s}
+.tile.alert{background:#fef2f2;border-color:var(--r);animation:pulse 1s infinite}
+.tile .k{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.tile .v{font-size:18px;font-weight:800;margin-top:4px;color:var(--g)}.tile.alert .v{color:var(--r)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(220,38,38,.15)}}
+.banner{background:var(--r);color:#fff;border-radius:16px;padding:14px;margin:6px 0;display:none}
+.banner.show{display:block;animation:shake .4s}.banner b{display:block;font-size:16px}.banner .row{margin-top:10px;gap:8px}
+.banner button{flex:1;border:none;border-radius:10px;padding:10px;font-weight:800;font:inherit;font-weight:800;cursor:pointer}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.timer{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.conn{font-size:11px;font-weight:700;color:var(--g)}.conn.off{color:var(--r)}
+.big-ok{width:64px;height:64px;border-radius:50%;background:#dcfce7;color:var(--g);font-size:32px;display:flex;align-items:center;justify-content:center;margin:6px auto 10px}
+.stars{display:flex;justify-content:center;gap:6px;font-size:30px;color:#d4d4d8;cursor:pointer;margin:8px 0}.stars .on{color:var(--y)}
+.sum{background:var(--bg);border-radius:14px;padding:14px;margin:12px 0}
+.toast{opacity:0;pointer-events:none;position:absolute;left:50%;bottom:30px;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:20;transition:.3s;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.fade{animation:fd .25s}@keyframes fd{from{opacity:0;transform:translateY(8px)}}
+</style>
+</head>
+<body>
+<div class="side">
+  <h2>HELIOS <b>Ride</b></h2>
+  <p>Customer app demo. Every captain carries a smart helmet. HELIOS-AI turns their helmet and alcohol record into a safety score you see before you book.</p>
+  <p>The captain marked <b style="color:#ef4444">LIVE</b> is the real helmet on the desk.</p>
+  <a href="/captain" target="_blank">Open captain app &rarr;</a>
+  <a href="/ops" target="_blank">Open platform ops console &rarr;</a>
+  <a href="/demo" target="_blank">Presenter controls &rarr;</a>
+</div>
+<div class="phone">
+  <div class="map"><div id="map"></div></div><div class="mapoff" id="mapoff">Map tiles need internet. App still works.</div>
+  <div class="top"><div class="brand">HELIOS <b>Ride</b></div><button class="iconbtn" onclick="go('home')" title="Home">⌂</button></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="/static/leaflet/leaflet.js"></script>
+<script>
+const TIER={LOW:{l:'Safe',c:'#16a34a',bg:'#dcfce7'},MEDIUM:{l:'Moderate',c:'#d97706',bg:'#fef3c7'},HIGH:{l:'High risk',c:'#dc2626',bg:'#fee2e2'},NEW:{l:'New captain',c:'#64748b',bg:'#f1f5f9'}}
+const HOME={name:'SIMATS, Saveetha Nagar',sub:'Thandalam, Chennai',lat:13.025898,lon:80.016443}
+let S={view:'home',pick:{...HOME},dest:null,route:null,drop:'',safety:true,caps:[],cap:null,check:null,otp:'',rideStart:0,live:null,alertOn:false,before:null,rating:0,pollT:null,tickT:null,connOk:true,field:null}
+const $=id=>document.getElementById(id)
+const initials=n=>n.split(' ').map(x=>x[0]).join('').slice(0,2)
+const tierOf=c=>TIER[c.tier]||TIER.NEW
+function ring(c,big){const t=tierOf(c),sc=c.score??'–';return `<div class="ring ${big?'big':''}" style="--p:${c.score??0};--c:${t.c}"><span>${sc}${big?'<small>HELIOS SCORE</small>':''}</span></div>`}
+function tierChip(c){const t=tierOf(c);return `<span class="tier" style="background:${t.bg};color:${t.c}">${t.l}</span>`}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(r.status);return r.json()}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.15;o.start();setTimeout(()=>{o.stop();a.close()},350)}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200])}
+
+// ---------- real map (OpenStreetMap / CARTO tiles, Photon search, OSRM routing) ----------
+let M=null,LY={},mapKey='',tileErr=0
+const icon=(cls,html='')=>window.L?L.divIcon({className:'',html:`<div class="mk ${cls}">${html}</div>`,iconSize:null,iconAnchor:cls.includes('capm')?[16,16]:cls.includes('bike')?[18,18]:[10,10]}):null
+function initMap(){
+  if(!window.L){$('mapoff').style.display='block';return}
+  M=L.map('map',{zoomControl:false,attributionControl:true}).setView([S.pick.lat,S.pick.lon],15)
+  M.attributionControl.setPrefix('')
+  const carto=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap contributors © CARTO'})
+  carto.on('tileerror',()=>{if(++tileErr===6){M.removeLayer(carto);const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(M);let e2=0;osm.on('tileerror',()=>{if(++e2===6)$('mapoff').style.display='block'})}})
+  carto.addTo(M)
+  LY.caps=L.layerGroup().addTo(M)
+}
+function sheetPad(){const h=$('sheet').offsetHeight;return{paddingTopLeft:[40,90],paddingBottomRight:[40,h+30]}}
+function drawMap(){
+  if(!M)return
+  const v=S.view
+  if(!LY.pick)LY.pick=L.marker([S.pick.lat,S.pick.lon],{icon:icon('pick'),zIndexOffset:500}).addTo(M);else LY.pick.setLatLng([S.pick.lat,S.pick.lon])
+  if(S.dest){if(!LY.drop)LY.drop=L.marker([S.dest.lat,S.dest.lon],{icon:icon('drop'),zIndexOffset:500}).addTo(M);else LY.drop.setLatLng([S.dest.lat,S.dest.lon])}else if(LY.drop){M.removeLayer(LY.drop);LY.drop=null}
+  if(S.route){if(!LY.route){LY.casing=L.polyline(S.route.coords,{color:'#fff',weight:9,opacity:.9}).addTo(M);LY.route=L.polyline(S.route.coords,{color:'#111214',weight:5,dashArray:S.route.approx?'8 8':null}).addTo(M)}else{LY.route.setLatLngs(S.route.coords);LY.casing.setLatLngs(S.route.coords);LY.route.setStyle({dashArray:S.route.approx?'8 8':null})}}
+  else if(LY.route){M.removeLayer(LY.route);M.removeLayer(LY.casing);LY.route=null}
+  LY.caps.clearLayers()
+  if(v==='list'||v==='detail')visibleCaps().forEach(c=>L.marker([c.lat,c.lon],{icon:icon('capm'+(c.live?' lv':''),'🛵')}).on('click',()=>openCap(c.id)).addTo(LY.caps))
+  if(v==='matched'||v==='check')L.marker([S.cap.lat,S.cap.lon],{icon:icon('capm'+(S.cap.live?' lv':''),'🛵')}).addTo(LY.caps)
+  if(v!=='ride'&&LY.bike){M.removeLayer(LY.bike);LY.bike=null;cancelAnimationFrame(bikeAnim)}
+  // only refit when what's on screen changes, so the map doesn't jump around
+  const key=v+'|'+(S.dest?S.dest.lat:'')+'|'+S.pick.lat+'|'+(v==='list'?S.safety:'')
+  if(key===mapKey)return
+  mapKey=key
+  setTimeout(()=>{
+    let pts=[[S.pick.lat,S.pick.lon]]
+    if(v==='list'||v==='detail')pts=pts.concat(visibleCaps().map(c=>[c.lat,c.lon]))
+    else if(v==='matched'||v==='check')pts.push([S.cap.lat,S.cap.lon])
+    if(S.route&&v!=='list'&&v!=='detail')pts=pts.concat(S.route.coords)
+    else if(S.dest&&v==='home')pts.push([S.dest.lat,S.dest.lon])
+    if(pts.length>1)M.fitBounds(L.latLngBounds(pts),{...sheetPad(),maxZoom:16});else M.setView(pts[0],15)
+  },60)
+}
+let bikeAnim=null
+function animateBike(){
+  if(!M||!S.route)return
+  const c=S.route.coords,cum=[0]
+  for(let i=1;i<c.length;i++)cum.push(cum[i-1]+M.distance(c[i-1],c[i]))
+  const tot=cum[cum.length-1]||1,DEMO=Math.min(150000,Math.max(60000,S.route.min*6000))   // demo playback: whole route in 1-2.5 min
+  if(!LY.bike)LY.bike=L.marker(c[0],{icon:icon('bike','🛵'),zIndexOffset:1000}).addTo(M)
+  cancelAnimationFrame(bikeAnim)
+  const step=()=>{const k=Math.min(1,(Date.now()-S.rideStart)/DEMO),d=k*tot;let i=1;while(i<cum.length-1&&cum[i]<d)i++
+    const f=(d-cum[i-1])/((cum[i]-cum[i-1])||1),p=[c[i-1][0]+(c[i][0]-c[i-1][0])*f,c[i-1][1]+(c[i][1]-c[i-1][1])*f]
+    LY.bike.setLatLng(p);if(k<1&&S.view==='ride')bikeAnim=requestAnimationFrame(step)}
+  step()
+}
+const km=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lon-a.lon),h=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fareFor=k=>Math.round(25+7*k)
+
+// place search: Photon (OSM) with Nominatim as backup, both biased to the pickup area
+let sCtl=null,sTimer=null,sResults=[]
+function placeLabel(p){const parts=[p.street&&(p.housenumber?p.housenumber+' ':'')+p.street,p.district||p.locality,p.city||p.county,p.state].filter(Boolean);return[...new Set(parts)].filter(x=>x!==p.name).join(', ')}
+async function searchPlaces(q){
+  if(sCtl)sCtl.abort();sCtl=new AbortController();const sig=sCtl.signal,b=S.pick
+  try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=en&lat=${b.lat}&lon=${b.lon}`,{signal:sig});if(!r.ok)throw 0
+    const j=await r.json();let out=j.features.map(f=>({name:f.properties.name||f.properties.street||q,sub:placeLabel(f.properties)||f.properties.country||'',country:f.properties.countrycode,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}))
+    out.sort((x,y)=>(y.country==='IN')-(x.country==='IN'));return out.slice(0,6)}
+  catch(e){if(sig.aborted)throw e}
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(q)}&viewbox=${b.lon-0.5},${b.lat+0.5},${b.lon+0.5},${b.lat-0.5}`,{signal:sig});if(!r.ok)throw new Error('search down')
+  return(await r.json()).map(p=>({name:p.name||p.display_name.split(',')[0],sub:p.display_name.split(',').slice(1,4).join(',').trim(),lat:+p.lat,lon:+p.lon}))
+}
+function onType(field,el){
+  S.field=field;const q=el.value.trim();if(field==='drop'){S.drop=el.value;if(S.dest&&q!==S.dest.name){S.dest=null;S.route=null;drawMap();updRideCard()}}
+  clearTimeout(sTimer);const box=$('sugg');if(!box)return
+  if(q.length<2){box.innerHTML=field==='pick'?locItem():'';return}
+  box.innerHTML='<div class="sg msg"><span class="spin" style="width:16px;height:16px;border-width:2px"></span>Searching…</div>'
+  sTimer=setTimeout(async()=>{try{sResults=await searchPlaces(q);if(S.field!==field)return
+    box.innerHTML=(field==='pick'?locItem():'')+(sResults.length?sResults.map((p,i)=>`<div class="sg" onmousedown="event.preventDefault()" onclick="choose('${field}',${i})"><div class="pi">📍</div><div><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></div></div>`).join(''):`<div class="sg msg">No places found for “${esc(q)}”</div>`)}
+    catch(e){if(e&&e.name==='AbortError')return;sResults=[];box.innerHTML=`<div class="sg msg">Place search needs internet. You can still type a name and continue.</div>`}},300)
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const locItem=()=>`<div class="sg" onmousedown="event.preventDefault()" onclick="useMyLocation()"><div class="pi">🎯</div><div><b>Use current location</b><small>From this device's GPS / Wi-Fi</small></div></div><div class="sg" onmousedown="event.preventDefault()" onclick="setPick({...HOME})"><div class="pi">🏫</div><div><b>${HOME.name}</b><small>${HOME.sub}</small></div></div>`
+function choose(field,i){const p=sResults[i];if(!p)return;if(field==='pick')setPick(p);else setDest(p)}
+function setPick(p){S.pick=p;S.field=null;if(S.dest)getRoute();render()}
+async function setDest(p){S.dest=p;S.drop=p.name;S.field=null;S.route=null;render();await getRoute();render()}
+function useMyLocation(){
+  if(!navigator.geolocation){toast('Location not available on this device');return}
+  toast('Getting your location…')
+  navigator.geolocation.getCurrentPosition(async pos=>{const p={name:'Current location',sub:'',lat:pos.coords.latitude,lon:pos.coords.longitude}
+    try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${p.lat}&lon=${p.lon}&lang=en`);const f=(await r.json()).features[0];if(f){p.name=f.properties.name||f.properties.street||'Current location';p.sub=placeLabel(f.properties)}}catch(e){}
+    setPick(p)},()=>toast('Location permission denied'),{enableHighAccuracy:true,timeout:8000})
+}
+async function getRoute(){
+  const a=S.pick,b=S.dest;if(!b)return
+  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`);const j=await r.json()
+    if(j.code!=='Ok'||!j.routes.length)throw 0;const rt=j.routes[0]
+    S.route={coords:rt.geometry.coordinates.map(c=>[c[1],c[0]]),km:rt.distance/1000,min:Math.max(1,Math.round(rt.duration/60)),approx:false}}
+  catch(e){const k=km(a,b)*1.35;S.route={coords:[[a.lat,a.lon],[b.lat,b.lon]],km:k,min:Math.max(1,Math.round(k/22*60)),approx:true}}
+}
+function updRideCard(){const el=$('rideinfo'),pr=$('rideprice');if(!el)return
+  if(S.route){el.textContent=`${S.route.km.toFixed(1)} km · ~${S.route.min} min${S.route.approx?' · approx (offline)':''}`;pr.textContent='₹'+fareFor(S.route.km)}
+  else{el.textContent='Quickest · HELIOS-verified captains';pr.textContent=S.dest?'…':'₹ –'}}
+async function ensureDest(){
+  if(S.dest)return true
+  const q=(S.drop||'').trim();if(q.length<2){toast('Enter a drop location');return false}
+  try{const r=await searchPlaces(q);if(r.length){await setDest(r[0]);return true}}catch(e){}
+  // offline fallback: keep the typed name, place it ~4 km away so the flow still works
+  await setDest({name:q,sub:'Approximate location',lat:S.pick.lat+0.025,lon:S.pick.lon+0.03});return true
+}
+
+// ---------- views ----------
+function visibleCaps(){let c=[...S.caps];if(S.safety){c=c.filter(x=>x.tier!=='HIGH');c.sort((a,b)=>(b.score??-1)-(a.score??-1))}else c.sort((a,b)=>a.eta-b.eta);return c}
+function go(v){S.view=v;if(v!=='ride'){clearInterval(S.pollT);clearInterval(S.tickT)}render()}
+function render(){
+  const s=$('sheet');s.classList.toggle('tall',['detail','done'].includes(S.view))
+  s.innerHTML='<div class="grab"></div><div class="fade">'+VIEWS[S.view]()+'</div>';s.scrollTop=0
+  drawMap();if(S.view==='ride')animateBike()
+  if(S.view==='home')updRideCard()
+}
+const VIEWS={
+home:()=>`<h2 class="t">Where to?</h2><div class="sub">Every captain is helmet-verified by HELIOS-AI</div>
+  <div class="loc"><div class="l"><div class="dot"></div><input id="pick" value="${esc(S.pick.name)}" placeholder="Pickup location" autocomplete="off" onfocus="this.select();S.field='pick';$('sugg').innerHTML=locItem()" oninput="onType('pick',this)" onblur="setTimeout(()=>{if(S.field==='pick'){S.field=null;const b=$('sugg');if(b)b.innerHTML='';this.value=S.pick.name}},150)"></div>
+  <div class="l"><div class="sq"></div><input id="drop" value="${esc(S.drop)}" placeholder="Search any place, area or address" autocomplete="off" oninput="onType('drop',this)" onkeydown="if(event.key==='Enter'&&sResults[0]){choose('drop',0)}">${S.drop?`<button class="clr" onclick="S.drop='';S.dest=null;S.route=null;render();$('drop').focus()">✕</button>`:''}</div></div>
+  <div class="sugg" id="sugg"></div>
+  <div class="ride"><div class="ic">🛵</div><div><b>Bike</b><span class="routeinfo" id="rideinfo">Quickest · HELIOS-verified captains</span></div><div class="p" id="rideprice">₹ –</div></div>
+  <div class="toggle" onclick="S.safety=!S.safety;render()"><div class="sw ${S.safety?'on':''}"></div><div><b>Safety-first matching</b><div class="sub">Rank captains by HELIOS score, hide high-risk ones</div></div></div>
+  <button class="btn" onclick="findCaps()">${S.dest?'Find captains':'Find captains'}</button>`,
+list:()=>{const v=visibleCaps(),hid=S.caps.length-v.length
+  return `<div class="row"><button class="back" onclick="go('home')">←</button><div><h2 class="t">Choose your captain</h2><div class="sub">${S.caps.length} captains nearby · ${S.route?S.route.km.toFixed(1)+' km':''} to ${esc(S.drop)}</div></div></div>
+  <div class="chips"><span class="chip ${S.safety?'on':''}" onclick="S.safety=true;render()">🛡 Safety first</span><span class="chip ${!S.safety?'on':''}" onclick="S.safety=false;render()">⚡ Fastest</span></div>
+  ${v.map(c=>`<div class="cap" onclick="openCap('${c.id}')"><div class="av">${initials(c.name)}${c.live?'<span class="live">LIVE</span>':''}</div>
+  <div class="info"><div class="nm">${c.name} <span class="sub">★ ${c.stars}</span></div><div class="meta">${c.bike} · ${c.plate}</div><div class="eta">${c.eta} min away · ₹${c.fare}</div></div>
+  <div class="stack">${ring(c)}${tierChip(c)}</div></div>`).join('')}
+  ${S.safety&&S.caps.some(c=>c.live&&c.tier==='HIGH')?`<div class="hidden-note" style="background:#fef2f2;color:#dc2626">The LIVE helmet captain is currently High risk and hidden. Switch to ⚡ Fastest to see them.</div>`:''}
+  ${hid?`<div class="hidden-note">🛡 ${hid} high-risk captain${hid>1?'s':''} hidden by safety-first matching</div>`:''}`},
+detail:()=>{const c=S.cap
+  return `<div class="row"><button class="back" onclick="go('list')">←</button><div class="sub">Captain profile</div></div>
+  <div class="row between" style="margin-top:14px"><div class="row"><div class="av big">${initials(c.name)}${c.live?'<span class="live">LIVE</span>':''}</div>
+  <div><h2 class="t">${c.name}</h2><div class="sub">★ ${c.stars} customer rating</div><div class="sub">${c.bike} · ${c.plate}</div></div></div></div>
+  <div class="row between" style="margin-top:18px;background:var(--bg);border-radius:18px;padding:16px">
+  <div><div class="sub">HELIOS safety</div><div style="font-size:22px;font-weight:800;color:${tierOf(c).c}">${tierOf(c).l}</div>
+  <div class="sub" style="max-width:170px;margin-top:4px">${c.tier==='NEW'?'Not enough trips yet for a score':'AI prediction from '+c.trips+' sensor-verified trips'}</div></div>${ring(c,true)}</div>
+  <div class="stats"><div class="stat"><b>${c.clean_trips??'–'}</b><span>Violation-free trips</span></div><div class="stat"><b>${c.clean_streak??'–'}</b><span>Current streak</span></div><div class="stat"><b>${c.trips}</b><span>Total trips</span></div></div>
+  <ul class="ver"><li><span class="ok">✓</span>Helmet sensor checks every ride</li><li><span class="ok">✓</span>Pre-ride alcohol test before pickup</li>
+  ${c.live?'<li><span class="ok" style="background:#fee2e2;color:#dc2626">●</span>Live helmet connected right now</li>':''}</ul>
+  <div class="note">Star ratings show how customers felt. The HELIOS score shows how the captain actually rides, from helmet and alcohol sensor data scored by an AI model.</div>
+  <button class="btn dark" onclick="book()">Book ${c.name.split(' ')[0]} · ₹${c.fare}</button>`},
+check:()=>{const c=S.cap,k=S.check||{},st=(d,ok)=>d===undefined?'<span class="spin"></span>':ok?'<span class="ok">✓</span>':'<span class="ok bad">✕</span>'
+  const fail=k.done&&!k.passed
+  return `<h2 class="t">Pre-ride safety check</h2><div class="sub">Checking ${c.name}'s helmet before pickup</div>
+  <ul class="ver" style="margin:16px 0"><li>${st(k.s1,true)}Connecting to captain's smart helmet</li>
+  <li>${st(k.s2,k.helmet_ok)}Helmet worn${k.s2!==undefined&&!k.helmet_ok?' <b style="color:#dc2626">— helmet alert active</b>':''}</li>
+  <li>${st(k.s3,k.alcohol_ok)}Alcohol test${k.s3!==undefined?(k.alcohol_ok?' clear':' <b style="color:#dc2626">— alcohol detected</b>'):''}</li></ul>
+  ${k.simulated&&k.done?'<div class="note">Simulated captain, so there is no physical helmet to check.</div>':''}
+  ${fail?`<div class="sum" style="background:#fef2f2"><b style="color:#dc2626">${c.name.split(' ')[0]} did not pass the pre-ride check</b><div class="sub" style="margin-top:4px">This ride was not confirmed. You won't be charged.</div></div>
+  <button class="btn" onclick="runCheck()">Check again</button><button class="btn ghost" onclick="go('list')">Choose another captain</button>`:''}`},
+matched:()=>{const c=S.cap
+  return `<div class="row between"><div><h2 class="t">Captain is arriving</h2><div class="sub">${c.eta} min · meet at ${esc(S.pick.name)}</div></div>${ring(c)}</div>
+  <div class="cap" style="cursor:default;border:none;padding:14px 0"><div class="av">${initials(c.name)}${c.live?'<span class="live">LIVE</span>':''}</div><div class="info"><div class="nm">${c.name} <span class="sub">★ ${c.stars}</span></div><div class="meta">${c.bike}</div><div class="eta">${c.plate}</div></div>${tierChip(c)}</div>
+  <div class="sub">Share this OTP with your captain</div><div class="otp">${S.otp.split('').map(d=>`<span>${d}</span>`).join('')}</div>
+  <div class="sum row" style="gap:10px"><span class="ok">✓</span><div style="font-size:14px"><b>Passed pre-ride check</b><div class="sub">Helmet worn · alcohol clear</div></div></div>
+  <button class="btn dark" onclick="startRide()">Captain arrived · Start ride</button><button class="btn ghost" onclick="toast('Ride cancelled');go('list')">Cancel ride</button>`},
+ride:()=>{const c=S.cap,L=S.live||{}
+  const h=c.live?L.helmet_ok!==false:true,a=c.live?L.alcohol_ok!==false:true
+  return `<div class="row between"><div><div class="sub">On the way to</div><h2 class="t">${esc(S.drop)}</h2>${S.route?`<div class="sub">${S.route.km.toFixed(1)} km · ~${S.route.min} min</div>`:''}</div><div style="text-align:right"><div class="timer" id="timer">00:00</div><div class="conn ${S.connOk?'':'off'}" id="conn">${c.live?(S.connOk?'● Live helmet':'● Reconnecting…'):'Simulated captain'}</div></div></div>
+  <div class="banner ${!(h&&a)?'show':''}" id="banner"><b id="btitle">${!a?'Alcohol detected on captain':'Captain removed the helmet'}</b><span style="font-size:13px">HELIOS has logged this and alerted the platform safety team.</span>
+  <div class="row"><button style="background:#fff;color:#dc2626" onclick="toast('SOS sent to emergency contact & safety team')">SOS</button><button style="background:rgba(255,255,255,.2);color:#fff" onclick="toast('Safety team will call you shortly')">Call safety team</button></div></div>
+  <div class="safe-grid"><div class="tile ${h?'':'alert'}" id="th"><div class="k">Helmet</div><div class="v" id="vh">${h?'✓ On':'⚠ Removed'}</div></div>
+  <div class="tile ${a?'':'alert'}" id="ta"><div class="k">Alcohol</div><div class="v" id="va">${a?'✓ Clear':'⚠ Detected'}</div></div></div>
+  <div class="sub" id="evc">${c.live?evText(L):'Live monitoring runs only for the connected helmet.'}</div>
+  <div class="cap" style="cursor:default;border:none"><div class="av">${initials(c.name)}</div><div class="info"><div class="nm">${c.name}</div><div class="meta">${c.bike} · ${c.plate}</div></div>${ring(c)}</div>
+  <button class="btn dark" onclick="endRide()">End ride</button>`},
+done:()=>{const c=S.cap,L=S.live||{},nh=L.trip_helmet_events||0,na=L.trip_alcohol_events||0,mins=Math.max(1,Math.round((S.rideEnd-S.rideStart)/60000))
+  const af=S.after,delta=af&&S.before&&af.score!=null&&S.before.score!=null?af.score-S.before.score:null
+  return `<div class="big-ok">✓</div><h2 class="t" style="text-align:center">You've arrived</h2><div class="sub" style="text-align:center">${esc(S.drop)} · ${S.route?S.route.km.toFixed(1)+' km · ':''}${mins} min · ₹${c.fare} paid</div>
+  <div class="sum">${c.live?(nh+na===0?'<div class="row" style="gap:10px"><span class="ok">✓</span><b>No safety alerts on this ride</b></div>':`<b style="color:#dc2626">Safety alerts on this ride</b>${nh?`<div class="sub" style="margin-top:6px">⚠ Helmet removed ×${nh}</div>`:''}${na?`<div class="sub">⚠ Alcohol detected ×${na}</div>`:''}<div class="note">These events are now part of ${c.name.split(' ')[0]}'s HELIOS record.</div>`):'<b>Ride completed</b><div class="sub">Simulated captain, no live sensor data</div>'}</div>
+  ${af&&af.score!=null?`<div class="row between sum"><div><div class="sub">${c.name.split(' ')[0]}'s HELIOS score now</div><div style="font-size:20px;font-weight:800;color:${tierOf(af).c}">${tierOf(af).l}${delta!==null&&delta!==0?` <span style="font-size:14px;color:${delta>0?'#16a34a':'#dc2626'}">${delta>0?'▲':'▼'} ${Math.abs(delta)}</span>`:''}</div></div>${ring(af)}</div>`:''}
+  <div class="sub" style="text-align:center;margin-top:8px">How was your ride?</div>
+  <div class="stars">${[1,2,3,4,5].map(i=>`<span class="${i<=S.rating?'on':''}" onclick="S.rating=${i};render();toast('Thanks for rating!')">★</span>`).join('')}</div>
+  <button class="btn" onclick="S.rating=0;go('home')">Book another ride</button>`}
+}
+function evText(L){const n=(L.trip_helmet_events||0)+(L.trip_alcohol_events||0);return n?`⚠ ${n} safety event${n>1?'s':''} logged this ride`:'✓ No safety events this ride'}
+
+// ---------- actions ----------
+async function findCaps(){
+  const d=$('drop');if(d)S.drop=d.value
+  $('sheet').innerHTML='<div class="grab"></div><h2 class="t">Finding captains near you…</h2><div class="row" style="margin-top:18px"><span class="spin"></span><span class="sub">Checking HELIOS safety scores</span></div>'
+  if(!await ensureDest()){go('home');return}
+  if(!S.route)await getRoute()
+  try{S.caps=await api('/api/captains')}catch(e){toast('Could not reach HELIOS server');go('home');return}
+  const base=fareFor(S.route.km)
+  S.caps.forEach(c=>{c.lat=S.pick.lat+(c.y-0.5)*0.022;c.lon=S.pick.lon+(c.x-0.5)*0.022   // spread captains within ~1.2 km of pickup
+    if(c.live){c.lat=S.pick.lat+0.003;c.lon=S.pick.lon-0.002}
+    c.eta=Math.max(2,Math.round(km(S.pick,c)*1.3/20*60));c.fare=base+(c.fare-54)})
+  go('list')
+}
+async function openCap(id){S.cap=S.caps.find(c=>c.id===id);go('detail')
+  try{const f=await api('/api/captain/'+id);Object.assign(S.cap,{tier:f.tier,score:f.score,trips:f.trips,clean_trips:f.clean_trips,clean_streak:f.clean_streak});if(S.view==='detail')render()}catch(e){}}
+function book(){S.check={};go('check');runCheck()}
+async function runCheck(){
+  S.check={};render();const c=S.cap,wait=ms=>new Promise(r=>setTimeout(r,ms))
+  let r;try{r=await api('/api/fitcheck/'+c.id)}catch(e){toast('Helmet not reachable');S.check={done:true,passed:false,s1:1,s2:1,s3:1,helmet_ok:false,alcohol_ok:false};render();return}
+  await wait(700);S.check.s1=1;render();await wait(800);Object.assign(S.check,{s2:1,helmet_ok:r.helmet_ok});render()
+  await wait(900);Object.assign(S.check,{s3:1,alcohol_ok:r.alcohol_ok,simulated:r.simulated,done:true,passed:r.passed});render()
+  if(r.passed){await wait(900);S.otp=String(1000+Math.floor(Math.random()*9000));go('matched')}
+}
+async function startRide(){
+  const c=S.cap;S.before={score:c.score,tier:c.tier};S.live=null;S.alertOn=false
+  if(c.live){try{await api('/api/trip/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rider_id:c.id})})}catch(e){toast('Could not start trip on server');return}}
+  S.rideStart=Date.now();try{localStorage.setItem('helios_ride',JSON.stringify({pick:S.pick,dest:S.dest,drop:S.drop,route:S.route,cap:S.cap,before:S.before}))}catch(e){}
+  go('ride')
+  S.tickT=setInterval(()=>{const t=Math.floor((Date.now()-S.rideStart)/1000),el=$('timer');if(el)el.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},500)
+  if(c.live){poll();S.pollT=setInterval(poll,2000)}
+}
+async function poll(){
+  try{S.live=await api('/api/live/'+S.cap.id);S.connOk=true}catch(e){S.connOk=false}
+  const L=S.live||{},h=L.helmet_ok!==false,a=L.alcohol_ok!==false,alert=!(h&&a)
+  if(alert&&!S.alertOn)beep();S.alertOn=alert
+  const set=(id,f)=>{const e=$(id);if(e)f(e)}
+  set('th',e=>e.classList.toggle('alert',!h));set('vh',e=>e.textContent=h?'✓ On':'⚠ Removed')
+  set('ta',e=>e.classList.toggle('alert',!a));set('va',e=>e.textContent=a?'✓ Clear':'⚠ Detected')
+  set('banner',e=>e.classList.toggle('show',alert));set('btitle',e=>e.textContent=!a?'Alcohol detected on captain':'Captain removed the helmet')
+  set('evc',e=>e.textContent=evText(L));set('conn',e=>{e.classList.toggle('off',!S.connOk);e.textContent=S.connOk?'● Live helmet':'● Reconnecting…'})
+}
+async function endRide(){
+  clearInterval(S.pollT);clearInterval(S.tickT);S.rideEnd=Date.now();const c=S.cap;S.after=null;try{localStorage.removeItem('helios_ride')}catch(e){}
+  if(c.live){try{S.live=await api('/api/live/'+c.id)}catch(e){}
+    try{await api('/api/trip/end',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rider_id:c.id})})}catch(e){toast('Could not end trip on server')}
+    try{S.after=await api('/api/captain/'+c.id)}catch(e){}}
+  go('done')
+}
+// if the page is reloaded mid-ride on the live captain, resume it
+(async()=>{initMap();render();try{const L=await api('/api/live/R-DEMO');if(L.trip_id){let saved=null;try{saved=JSON.parse(localStorage.getItem('helios_ride'))}catch(e){}
+  if(saved&&saved.cap&&saved.cap.live){Object.assign(S,{pick:saved.pick,dest:saved.dest,drop:saved.drop,route:saved.route,cap:saved.cap,before:saved.before});S.caps=[S.cap]}
+  else{S.caps=await api('/api/captains');S.cap=S.caps.find(c=>c.live);S.cap.lat=S.pick.lat+0.003;S.cap.lon=S.pick.lon-0.002;S.before={score:S.cap.score,tier:S.cap.tier}}
+  if(!S.dest){S.dest={name:'Ride in progress',sub:'',lat:S.pick.lat+0.025,lon:S.pick.lon+0.03};S.drop=S.dest.name;await getRoute()}
+  const pd=x=>{const m=(x||'').match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)/);return m?new Date(m[3],m[2]-1,m[1],m[4],m[5],m[6]).getTime():null}
+  const ts=pd(L.trip_start),sv=pd(L.server_time);S.rideStart=ts&&sv?Date.now()-Math.max(0,sv-ts):Date.now();go('ride');S.tickT=setInterval(()=>{const t=Math.floor((Date.now()-S.rideStart)/1000),el=$('timer');if(el)el.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},500);poll();S.pollT=setInterval(poll,2000);toast('Resumed ride in progress')}}catch(e){}})()
+</script>
+</body>
+</html>

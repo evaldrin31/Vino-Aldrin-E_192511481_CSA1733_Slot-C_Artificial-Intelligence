@@ -1,0 +1,68 @@
+{
+  "train_riders": 150,
+  "test_riders": 50,
+  "rf": {
+    "accuracy": 0.6373216718044304,
+    "macro_f1": 0.6242582896475296
+  },
+  "rule_baseline": {
+    "accuracy": 0.4958061509785648,
+    "macro_f1": 0.4884168516058036
+  },
+  "majority_baseline": {
+    "accuracy": 0.4504982436016919,
+    "macro_f1": 0.20705448195192674
+  },
+  "report": {
+    "LOW": {
+      "precision": 0.6795487779402548,
+      "recall": 0.8114242953354951,
+      "f1-score": 0.7396543883583447,
+      "support": 4009.0
+    },
+    "MEDIUM": {
+      "precision": 0.6872177839527613,
+      "recall": 0.6296944621260344,
+      "f1-score": 0.6571998006975586,
+      "support": 6284.0
+    },
+    "HIGH": {
+      "precision": 0.4935370152761457,
+      "recall": 0.45951859956236324,
+      "f1-score": 0.47592067988668557,
+      "support": 3656.0
+    },
+    "accuracy": 0.6373216718044304,
+    "macro avg": {
+      "precision": 0.6201011923897206,
+      "recall": 0.6335457856746308,
+      "f1-score": 0.6242582896475296,
+      "support": 13949.0
+    },
+    "weighted avg": {
+      "precision": 0.6342504074106547,
+      "recall": 0.6373216718044304,
+      "f1-score": 0.6333847584900555,
+      "support": 13949.0
+    }
+  },
+  "cv_macro_f1_mean": 0.6007226385840856,
+  "cv_macro_f1_std": 0.026186934237202027,
+  "feature_importance": {
+    "helmet_rate_all": 0.2306,
+    "helmet_rate_30": 0.1079,
+    "alcohol_rate_all": 0.0953,
+    "night_trip_share": 0.0839,
+    "night_alcohol_rate": 0.0825,
+    "trips_so_far": 0.075,
+    "trips_since_helmet": 0.0718,
+    "helmet_trend": 0.0675,
+    "alcohol_trend": 0.0623,
+    "trips_since_alcohol": 0.0507,
+    "helmet_rate_10": 0.0359,
+    "alcohol_rate_30": 0.0218,
+    "alcohol_rate_10": 0.0078,
+    "is_weekend": 0.0056,
+    "is_night": 0.0015
+  }
+}

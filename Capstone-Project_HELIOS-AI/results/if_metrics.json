@@ -1,0 +1,25 @@
+{
+  "windows": 2761,
+  "true_anomalies": 43,
+  "flagged": 78,
+  "tp": 27,
+  "fp": 51,
+  "fn": 16,
+  "tn": 2667,
+  "precision": 0.34615384615384615,
+  "recall": 0.627906976744186,
+  "f1": 0.4462809917355372,
+  "roc_auc": 0.9343908824888342,
+  "recall_by_anomaly_type": {
+    "sudden_alcohol": 0.4666666666666667,
+    "sensor_fault": 1.0
+  },
+  "false_positive_archetypes": {
+    "night_drinker": 26,
+    "improving": 8,
+    "careless": 7,
+    "deteriorating": 6,
+    "careful": 3,
+    "erratic": 1
+  }
+}
